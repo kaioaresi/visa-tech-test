@@ -1,0 +1,197 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: trino
+      POSTGRES_PASSWORD: "visa@123"
+      POSTGRES_DB: lab1visa
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trino -d lab1visa"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mysql_db:
+    image: mysql:8.0
+    container_name: mysql_server
+    restart: always
+    environment:
+      MYSQL_USER: trino
+      MYSQL_PASSWORD: "visa@123"
+      MYSQL_ROOT_PASSWORD: admin123
+      MYSQL_DATABASE: lab1visa
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u trino -p$${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres-init:
+    image: postgres:17-alpine
+    container_name: postgres_init
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: lab1visa
+      POSTGRES_USER: trino
+      POSTGRES_PASSWORD: "visa@123"
+    volumes:
+      - ./scripts/init-postgres.sh:/init-postgres.sh:ro
+    entrypoint: ["/bin/sh"]
+    command: ["/init-postgres.sh"]
+
+  mysql-init:
+    image: mysql:8.0
+    container_name: mysql_init
+    restart: "no"
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql_db
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: lab1visa
+      MYSQL_USER: trino
+      MYSQL_PASSWORD: "visa@123"
+    volumes:
+      - ./scripts/init-mysql.sh:/init-mysql.sh:ro
+    entrypoint: ["/bin/sh"]
+    command: ["/init-mysql.sh"]
+
+  trino-catalog-init:
+    image: postgres:17-alpine
+    container_name: trino_catalog_init
+    restart: "no"
+    environment:
+      CATALOG_DIR: /catalog
+      SKIP_TRINO_RESTART: "true"
+    volumes:
+      - ./scripts/init-trino-catalogs.sh:/init-trino-catalogs.sh:ro
+      - ./trino/catalog:/catalog
+    entrypoint: ["/bin/sh"]
+    command: ["/init-trino-catalogs.sh"]
+
+  trino:
+    image: trinodb/trino:482
+    container_name: trino
+    restart: always
+    depends_on:
+      keycloak-init:
+        condition: service_completed_successfully
+      trino-catalog-init:
+        condition: service_completed_successfully
+      postgres-init:
+        condition: service_completed_successfully
+      mysql-init:
+        condition: service_completed_successfully
+    environment:
+      CATALOG_MANAGEMENT: dynamic
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    extra_hosts:
+      - "keycloak.localhost:host-gateway"
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog
+      - ./trino/etc/config.properties:/etc/trino/config.properties:ro
+      - ./trino/etc/password-authenticator.properties:/etc/trino/password-authenticator.properties:ro
+      - ./trino/etc/password.db:/etc/trino/password.db:ro
+      - ./trino/certs:/etc/trino/certs:ro
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: metabase
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      trino:
+        condition: service_started
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_LOAD_SAMPLE_CONTENT: "false"
+    volumes:
+      - metabase_data:/metabase-data
+
+  metabase-init:
+    image: curlimages/curl:8.11.1
+    container_name: metabase_init
+    restart: "no"
+    depends_on:
+      metabase:
+        condition: service_started
+      trino:
+        condition: service_started
+    environment:
+      METABASE_URL: "http://metabase:3000"
+      METABASE_SITE_NAME: "Visa Tech Test"
+      METABASE_ADMIN_EMAIL: "admin@example.com"
+      METABASE_ADMIN_PASSWORD: "metabase1"
+      METABASE_DATABASE_NAME: "Trino Federation"
+      METABASE_DATABASE_ENGINE: "starburst"
+      TRINO_HOST: trino
+      TRINO_PORT: 8443
+      TRINO_CATALOG: postgres
+      TRINO_SCHEMA: public
+      TRINO_USER: metabase
+      TRINO_PASSWORD: "metabase1"
+      TRINO_SSL: "true"
+      TRINO_ADDITIONAL_OPTIONS: "SSLVerification=NONE"
+    volumes:
+      - ./scripts/init-metabase.sh:/init-metabase.sh:ro
+    entrypoint: ["/bin/sh"]
+    command: ["/init-metabase.sh"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6
+    container_name: keycloak
+    restart: always
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "labvisa"
+    ports:
+      - "8081:8080"
+
+  keycloak-init:
+    image: quay.io/keycloak/keycloak:26.6
+    container_name: keycloak_init
+    restart: "no"
+    depends_on:
+      - keycloak
+    environment:
+      KEYCLOAK_URL: "http://keycloak:8080"
+      KEYCLOAK_REALM: master
+      KEYCLOAK_ADMIN_USER: admin
+      KEYCLOAK_ADMIN_PASSWORD: "labvisa"
+      CLIENT_ID: trino
+      CLIENT_SECRET: "trino-client-secret"
+      REDIRECT_URI: "https://localhost:8443/oauth2/callback"
+      WEB_ORIGIN: "https://localhost:8443"
+      SSO_USER: trino-user
+      SSO_USER_PASSWORD: "trino123"
+      SSO_USER_EMAIL: "trino-user@example.com"
+    volumes:
+      - ./scripts/init-keycloak-trino-client.sh:/init-keycloak-trino-client.sh:ro
+    entrypoint: ["/bin/sh"]
+    command: ["/init-keycloak-trino-client.sh"]
+
+
+volumes:
+  postgres_data:
+  mysql_data:
+  metabase_data:

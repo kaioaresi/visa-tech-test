@@ -1,0 +1,12 @@
+databases:
+  - name: Trino Federation
+    engine: starburst
+      details:
+        host: trino
+      port: 8443
+      catalog: postgres
+      schema: public
+      user: metabase
+      password: "metabase1"
+      ssl: true
+      additional-options: SSLVerification=NONE
