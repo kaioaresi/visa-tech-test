@@ -28,10 +28,10 @@ metabase:
 
 ```text
 postgres-init:
-  Cria/popula a tabela shipments.
+  Cria/popula tabelas operacionais no PostgreSQL.
 
 mysql-init:
-  Cria/popula a tabela customers.
+  Cria/popula tabelas dimensionais no MySQL.
 
 trino-catalog-init:
   Gera os arquivos de catalogo do Trino.
@@ -41,6 +41,9 @@ keycloak-init:
 
 metabase-init:
   Executa setup inicial do Metabase e cadastra conexao Trino Federation.
+
+metabase-content-init:
+  Cria collection, cards e dashboard de validacao no Metabase.
 ```
 
 ## Volumes
@@ -64,6 +67,7 @@ mysql-init depende de mysql_db healthy.
 trino depende de keycloak-init, trino-catalog-init, postgres-init e mysql-init.
 metabase depende de trino iniciado.
 metabase-init depende de metabase e trino iniciados.
+metabase-content-init depende de metabase-init concluido.
 ```
 
 ## Subir ambiente
@@ -75,7 +79,7 @@ docker compose up -d
 ## Reaplicar init scripts
 
 ```bash
-docker compose up --force-recreate trino-catalog-init postgres-init mysql-init keycloak-init metabase-init
+docker compose up --force-recreate trino-catalog-init postgres-init mysql-init keycloak-init metabase-init metabase-content-init
 ```
 
 ## Remover tudo
@@ -85,4 +89,5 @@ docker compose down -v
 ```
 
 Esse comando remove os containers e volumes. Ao subir novamente, os scripts init
-recriam dados, catalogos, client OIDC, usuario do Keycloak e conexao do Metabase.
+recriam dados, catalogos, client OIDC, usuario do Keycloak, conexao do Metabase
+e conteudo de validacao.

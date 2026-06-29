@@ -156,6 +156,25 @@ services:
     entrypoint: ["/bin/sh"]
     command: ["/init-metabase.sh"]
 
+  metabase-content-init:
+    image: curlimages/curl:8.11.1
+    container_name: metabase_content_init
+    restart: "no"
+    depends_on:
+      metabase-init:
+        condition: service_completed_successfully
+    environment:
+      METABASE_URL: "http://metabase:3000"
+      METABASE_ADMIN_EMAIL: "admin@example.com"
+      METABASE_ADMIN_PASSWORD: "metabase1"
+      METABASE_DATABASE_NAME: "Trino Federation"
+      METABASE_COLLECTION_NAME: "Validation Lab"
+      METABASE_DASHBOARD_NAME: "Trino Federation Validation"
+    volumes:
+      - ./scripts/init-metabase-content.sh:/init-metabase-content.sh:ro
+    entrypoint: ["/bin/sh"]
+    command: ["/init-metabase-content.sh"]
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.6
     container_name: keycloak

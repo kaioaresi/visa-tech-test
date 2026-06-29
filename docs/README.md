@@ -17,11 +17,13 @@ Keycloak e Metabase, executada com Docker Compose.
 10. [Fluxos de acesso](./09-fluxos-de-acesso.md)
 11. [Operacao e troubleshooting](./10-operacao-e-troubleshooting.md)
 12. [Implementacao comando a comando](./11-implementacao-comando-a-comando.md)
+13. [Testes e validacoes da solucao](./12-testes-e-validacoes.md)
 
 ## Comandos
 
 - [Docker Compose](./comandos/docker-compose.md)
 - [Validacoes](./comandos/validacoes.md)
+- [Testes](./comandos/testes.md)
 - [Reset do ambiente](./comandos/reset-ambiente.md)
 
 ## Acessos
@@ -69,4 +71,5 @@ O ambiente deve:
 - configurar Keycloak como IdP OIDC do Trino;
 - configurar o Trino com HTTPS, OAuth2 e password auth tecnico;
 - inicializar o Metabase e cadastrar a conexao `Trino Federation`;
+- criar a collection `Validation Lab` e o dashboard `Trino Federation Validation`;
 - permitir login humano no Trino via Keycloak.

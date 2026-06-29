@@ -29,6 +29,9 @@ keycloak-init:
 
 metabase-init:
   Conclui setup inicial e cria/atualiza conexao Trino Federation.
+
+metabase-content-init:
+  Cria/atualiza collection, cards e dashboard de validacao.
 ```
 
 ## Ordem logica
@@ -42,6 +45,7 @@ metabase-init:
 6. trino sobe com catalogos e autenticacao.
 7. metabase sobe.
 8. metabase-init configura admin e conexao com Trino.
+9. metabase-content-init cria conteudo de validacao.
 ```
 
 ## Idempotencia
@@ -49,7 +53,7 @@ metabase-init:
 Os scripts podem ser reexecutados:
 
 ```bash
-docker compose up --force-recreate postgres-init mysql-init trino-catalog-init keycloak-init metabase-init
+docker compose up --force-recreate postgres-init mysql-init trino-catalog-init keycloak-init metabase-init metabase-content-init
 ```
 
 Comportamento esperado:
@@ -69,6 +73,9 @@ Keycloak:
 
 Metabase:
   Atualiza conexao Trino Federation se ja existir.
+
+Metabase content:
+  Atualiza cards e layout do dashboard Trino Federation Validation.
 ```
 
 ## Scripts
@@ -79,6 +86,7 @@ scripts/init-mysql.sh
 scripts/init-trino-catalogs.sh
 scripts/init-keycloak-trino-client.sh
 scripts/init-metabase.sh
+scripts/init-metabase-content.sh
 ```
 
 ## Recriacao completa

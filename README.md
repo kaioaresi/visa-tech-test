@@ -16,6 +16,7 @@ operacionais.
 - [Trino](./docs/04-trino.md)
 - [Keycloak](./docs/05-keycloak.md)
 - [Metabase](./docs/06-metabase.md)
+- [Testes e validacoes da solucao](./docs/12-testes-e-validacoes.md)
 
 ### Operacao
 
@@ -29,6 +30,7 @@ operacionais.
 
 - [Comandos Docker Compose](./docs/comandos/docker-compose.md)
 - [Validacoes](./docs/comandos/validacoes.md)
+- [Testes](./docs/comandos/testes.md)
 - [Reset do ambiente](./docs/comandos/reset-ambiente.md)
 
 ## Install CLI tools
@@ -144,16 +146,17 @@ O Compose executa automaticamente os servicos one-shot de inicializacao:
 
 ```text
 trino-catalog-init: cria os catalogos postgres e mysql do Trino
-postgres-init: cria/popula a tabela postgres.public.shipments
-mysql-init: cria/popula a tabela mysql.lab1visa.customers
+postgres-init: cria/popula tabelas operacionais no PostgreSQL
+mysql-init: cria/popula tabelas dimensionais no MySQL
 metabase-init: cria o admin e cadastra a conexao Trino Federation
+metabase-content-init: cria collection, cards e dashboard de validacao
 keycloak-init: cria/atualiza o client OIDC trino e o usuario de teste
 ```
 
 Para reaplicar manualmente:
 
 ```bash
-docker compose up --force-recreate trino-catalog-init postgres-init mysql-init metabase-init keycloak-init
+docker compose up --force-recreate trino-catalog-init postgres-init mysql-init metabase-init metabase-content-init keycloak-init
 docker compose restart trino
 ```
 

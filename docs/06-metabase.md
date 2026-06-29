@@ -50,9 +50,10 @@ Arquivo:
 
 ```text
 scripts/init-metabase.sh
+scripts/init-metabase-content.sh
 ```
 
-O script:
+`scripts/init-metabase.sh`:
 
 1. espera o Metabase responder em `/api/session/properties`;
 2. executa `/api/setup` se o wizard ainda nao foi concluido;
@@ -60,10 +61,19 @@ O script:
 4. busca uma conexao existente chamada `Trino Federation`;
 5. cria ou atualiza a conexao com o Trino.
 
+`scripts/init-metabase-content.sh`:
+
+1. autentica com o admin local;
+2. localiza a conexao `Trino Federation`;
+3. cria ou reutiliza a collection `Validation Lab`;
+4. cria ou reutiliza o dashboard `Trino Federation Validation`;
+5. cria ou atualiza os cards de validacao;
+6. atualiza o layout do dashboard.
+
 ## Reaplicar configuracao
 
 ```bash
-docker compose up --force-recreate metabase-init
+docker compose up --force-recreate metabase-init metabase-content-init
 ```
 
 ## Validar query pela API
@@ -86,5 +96,5 @@ curl --connect-timeout 2 -fsSL \
 Resultado esperado:
 
 ```json
-[[2]]
+[[20]]
 ```
