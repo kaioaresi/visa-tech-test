@@ -1,4 +1,35 @@
-# 
+# Visa Tech Test Lab
+
+## Docs
+
+A documentacao detalhada do lab esta no diretorio [docs](./docs/README.md).
+Use o README principal como atalho rapido e os documentos abaixo para detalhes
+operacionais.
+
+### Arquitetura e componentes
+
+- [Indice da documentacao](./docs/README.md)
+- [Visao geral da arquitetura](./docs/00-visao-geral-arquitetura.md)
+- [Docker Compose](./docs/01-docker-compose.md)
+- [PostgreSQL](./docs/02-postgres.md)
+- [MySQL](./docs/03-mysql.md)
+- [Trino](./docs/04-trino.md)
+- [Keycloak](./docs/05-keycloak.md)
+- [Metabase](./docs/06-metabase.md)
+
+### Operacao
+
+- [Inicializacao automatica](./docs/07-inicializacao-automatica.md)
+- [Seguranca e autenticacao](./docs/08-seguranca-e-autenticacao.md)
+- [Fluxos de acesso](./docs/09-fluxos-de-acesso.md)
+- [Operacao e troubleshooting](./docs/10-operacao-e-troubleshooting.md)
+- [Implementacao comando a comando](./docs/11-implementacao-comando-a-comando.md)
+
+### Comandos
+
+- [Comandos Docker Compose](./docs/comandos/docker-compose.md)
+- [Validacoes](./docs/comandos/validacoes.md)
+- [Reset do ambiente](./docs/comandos/reset-ambiente.md)
 
 ## Install CLI tools
 
@@ -37,7 +68,6 @@ INSERT INTO shipments VALUES
 SELECT * FROM shipments;
 
 ```
-
 
 ## Mysql cli
 
