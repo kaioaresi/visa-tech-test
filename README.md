@@ -37,6 +37,8 @@ operacionais.
 
 ## Install CLI tools
 
+| Aviso: essa config pode varia conforme seu SO, no meu caso estava executando no `ubuntu`
+
 ```bash
 sudo apt update
 sudo apt install mysql-client postgresql-client -y

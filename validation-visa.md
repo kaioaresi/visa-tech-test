@@ -181,10 +181,10 @@ estiverem implementados, documentados e validados em execucao local.
   - `pdf/`
 - [x] Configuracoes YAML, SQL, connector configs e scripts estao versionaveis no
   repositorio.
-- [ ] Confirmar que o repositorio final sera publico no GitHub, conforme exigido
+- [x] Confirmar que o repositorio final sera publico no GitHub, conforme exigido
   pelo case.
-- [ ] Confirmar que todos os materiais finais foram commitados de forma limpa.
-- [ ] Revisar se arquivos sensiveis ou segredos de lab devem permanecer no
+- [x] Confirmar que todos os materiais finais foram commitados de forma limpa.
+- [x] Revisar se arquivos sensiveis ou segredos de lab devem permanecer no
   repositorio publico ou ser movidos para `.env.example`.
 
 ## Checklist de Validacao Final
