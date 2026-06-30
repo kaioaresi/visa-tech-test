@@ -259,7 +259,7 @@ email: admin@example.com
 password: metabase1
 ```
 
-Conexao criada:
+Conexoes criadas:
 
 ```text
 name: Trino Federation
@@ -268,6 +268,15 @@ host: trino
 port: 8443
 catalog: postgres
 schema: public
+user: metabase
+ssl: true
+
+name: Trino Anime Catalog
+engine: starburst
+host: trino
+port: 8443
+catalog: mysql
+schema: lab1visa
 user: metabase
 ssl: true
 ```

@@ -39,10 +39,26 @@ user: metabase
 password: metabase1
 ssl: true
 additional-options: SSLVerification=NONE
+
+database name: Trino Anime Catalog
+engine: starburst
+host: trino
+port: 8443
+catalog: mysql
+schema: lab1visa
+user: metabase
+password: metabase1
+ssl: true
+additional-options: SSLVerification=NONE
 ```
 
 `SSLVerification=NONE` e usado porque o certificado do Trino e autoassinado no
 lab.
+
+A conexao `Trino Federation` fica como conexao principal para as queries
+federadas da demo. A conexao `Trino Anime Catalog` permite navegar visualmente
+pelas tabelas MySQL no Metabase, incluindo `animes`, `anime_genres`,
+`anime_studios` e `watch_anime_collections`.
 
 ## Inicializacao automatica
 

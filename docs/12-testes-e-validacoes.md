@@ -98,6 +98,10 @@ Esse script:
 6. cria ou atualiza 8 perguntas;
 7. atualiza o layout do dashboard com essas perguntas.
 
+O setup do Metabase tambem cria a conexao `Trino Anime Catalog`, apontando para
+`mysql.lab1visa`, para que as tabelas de animes aparecam no navegador visual do
+Metabase.
+
 O servico Docker Compose que executa esse script e:
 
 ```bash

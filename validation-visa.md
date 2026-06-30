@@ -95,6 +95,8 @@ estiverem implementados, documentados e validados em execucao local.
 
 - [x] Metabase foi incluido como camada de consumo/BI.
 - [x] Metabase e provisionado automaticamente pelo servico `metabase-init`.
+- [x] Metabase cria conexao adicional `Trino Anime Catalog` para navegar as
+  tabelas MySQL de animes.
 - [x] O projeto cria conteudo de validacao no Metabase pelo script
   `scripts/init-metabase-content.sh`.
 - [x] A documentacao lista dashboard e cards esperados:

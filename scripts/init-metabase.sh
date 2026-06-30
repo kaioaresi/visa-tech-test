@@ -9,11 +9,14 @@ METABASE_ADMIN_FIRST_NAME="${METABASE_ADMIN_FIRST_NAME:-Admin}"
 METABASE_ADMIN_LAST_NAME="${METABASE_ADMIN_LAST_NAME:-User}"
 
 METABASE_DATABASE_NAME="${METABASE_DATABASE_NAME:-Trino Federation}"
+METABASE_ANIME_DATABASE_NAME="${METABASE_ANIME_DATABASE_NAME:-Trino Anime Catalog}"
 METABASE_DATABASE_ENGINE="${METABASE_DATABASE_ENGINE:-starburst}"
 TRINO_HOST="${TRINO_HOST:-trino}"
 TRINO_PORT="${TRINO_PORT:-8443}"
 TRINO_CATALOG="${TRINO_CATALOG:-postgres}"
 TRINO_SCHEMA="${TRINO_SCHEMA:-public}"
+TRINO_ANIME_CATALOG="${TRINO_ANIME_CATALOG:-mysql}"
+TRINO_ANIME_SCHEMA="${TRINO_ANIME_SCHEMA:-lab1visa}"
 TRINO_USER="${TRINO_USER:-metabase}"
 TRINO_PASSWORD="${TRINO_PASSWORD:-metabase1}"
 TRINO_SSL="${TRINO_SSL:-true}"
@@ -100,15 +103,20 @@ if [ -z "${session_id}" ]; then
   exit 1
 fi
 
-database_payload="$(cat <<EOF
+create_or_update_database() {
+  database_name="$1"
+  trino_catalog="$2"
+  trino_schema="$3"
+
+  database_payload="$(cat <<EOF
 {
-  "name": "$(json_escape "${METABASE_DATABASE_NAME}")",
+  "name": "$(json_escape "${database_name}")",
   "engine": "$(json_escape "${METABASE_DATABASE_ENGINE}")",
   "details": {
     "host": "$(json_escape "${TRINO_HOST}")",
     "port": ${TRINO_PORT},
-    "catalog": "$(json_escape "${TRINO_CATALOG}")",
-    "schema": "$(json_escape "${TRINO_SCHEMA}")",
+    "catalog": "$(json_escape "${trino_catalog}")",
+    "schema": "$(json_escape "${trino_schema}")",
     "user": "$(json_escape "${TRINO_USER}")",
     "password": "$(json_escape "${TRINO_PASSWORD}")",
     "ssl": ${TRINO_SSL},
@@ -121,55 +129,59 @@ database_payload="$(cat <<EOF
 EOF
 )"
 
-database_id=""
-candidate_id=1
-while [ "${candidate_id}" -le 50 ]; do
-  database_response="$(curl -fsSL \
-    -H "X-Metabase-Session: ${session_id}" \
-    "${METABASE_URL}/api/database/${candidate_id}" 2>/dev/null || true)"
+  database_id=""
+  candidate_id=1
+  while [ "${candidate_id}" -le 50 ]; do
+    database_response="$(curl -fsSL \
+      -H "X-Metabase-Session: ${session_id}" \
+      "${METABASE_URL}/api/database/${candidate_id}" 2>/dev/null || true)"
 
-  if printf '%s' "${database_response}" | grep -q "\"name\":\"$(json_escape "${METABASE_DATABASE_NAME}")\""; then
-    database_id="${candidate_id}"
-    break
+    if printf '%s' "${database_response}" | grep -q "\"name\":\"$(json_escape "${database_name}")\""; then
+      database_id="${candidate_id}"
+      break
+    fi
+
+    candidate_id=$((candidate_id + 1))
+  done
+
+  if [ -n "${database_id}" ]; then
+    echo "Updating Metabase database ${database_name}"
+    database_attempt=1
+    until curl -fsSL \
+        -H "Content-Type: application/json" \
+        -H "X-Metabase-Session: ${session_id}" \
+        -X PUT \
+        -d "${database_payload}" \
+        "${METABASE_URL}/api/database/${database_id}" >/dev/null; do
+      if [ "${database_attempt}" -ge 30 ]; then
+        echo "Could not update Metabase database after ${database_attempt} attempts." >&2
+        exit 1
+      fi
+
+      database_attempt=$((database_attempt + 1))
+      sleep 2
+    done
+  else
+    echo "Creating Metabase database ${database_name}"
+    database_attempt=1
+    until curl -fsSL \
+        -H "Content-Type: application/json" \
+        -H "X-Metabase-Session: ${session_id}" \
+        -X POST \
+        -d "${database_payload}" \
+        "${METABASE_URL}/api/database" >/dev/null; do
+      if [ "${database_attempt}" -ge 30 ]; then
+        echo "Could not create Metabase database after ${database_attempt} attempts." >&2
+        exit 1
+      fi
+
+      database_attempt=$((database_attempt + 1))
+      sleep 2
+    done
   fi
+}
 
-  candidate_id=$((candidate_id + 1))
-done
-
-if [ -n "${database_id}" ]; then
-  echo "Updating Metabase database ${METABASE_DATABASE_NAME}"
-  database_attempt=1
-  until curl -fsSL \
-      -H "Content-Type: application/json" \
-      -H "X-Metabase-Session: ${session_id}" \
-      -X PUT \
-      -d "${database_payload}" \
-      "${METABASE_URL}/api/database/${database_id}" >/dev/null; do
-    if [ "${database_attempt}" -ge 30 ]; then
-      echo "Could not update Metabase database after ${database_attempt} attempts." >&2
-      exit 1
-    fi
-
-    database_attempt=$((database_attempt + 1))
-    sleep 2
-  done
-else
-  echo "Creating Metabase database ${METABASE_DATABASE_NAME}"
-  database_attempt=1
-  until curl -fsSL \
-      -H "Content-Type: application/json" \
-      -H "X-Metabase-Session: ${session_id}" \
-      -X POST \
-      -d "${database_payload}" \
-      "${METABASE_URL}/api/database" >/dev/null; do
-    if [ "${database_attempt}" -ge 30 ]; then
-      echo "Could not create Metabase database after ${database_attempt} attempts." >&2
-      exit 1
-    fi
-
-    database_attempt=$((database_attempt + 1))
-    sleep 2
-  done
-fi
+create_or_update_database "${METABASE_DATABASE_NAME}" "${TRINO_CATALOG}" "${TRINO_SCHEMA}"
+create_or_update_database "${METABASE_ANIME_DATABASE_NAME}" "${TRINO_ANIME_CATALOG}" "${TRINO_ANIME_SCHEMA}"
 
 echo "Metabase configured."
