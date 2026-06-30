@@ -6,6 +6,8 @@ A documentacao detalhada do lab esta no diretorio [docs](./docs/README.md).
 Use o README principal como atalho rapido e os documentos abaixo para detalhes
 operacionais.
 
+![alt Arquitetura](./img/arc.png)
+
 ### Arquitetura e componentes
 
 - [Indice da documentacao](./docs/README.md)

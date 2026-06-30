@@ -8,9 +8,9 @@ documentado e o que ainda precisa ser validado ou finalizado.
 
 Legenda:
 
-- `[x]` Realizado ou presente no repositorio.
-- `[ ]` Pendente.
-- `[~]` Parcial ou depende de validacao em runtime.
+- [x] Realizado ou presente no repositorio.
+- [ ] Pendente.
+- [ ] Parcial ou depende de validacao em runtime.
 
 ## Definition of Done
 
@@ -33,10 +33,10 @@ estiverem implementados, documentados e validados em execucao local.
   - Keycloak: `8081`
   - Trino HTTPS/OIDC: `8443`
 - [x] PostgreSQL e MySQL possuem healthchecks antes da inicializacao dos dados.
-- [~] `docker compose up -d` precisa ser executado em uma maquina com Docker
-  disponivel para confirmar que todos os containers sobem sem erro critico.
-- [~] `docker compose config --quiet` nao foi validado neste ambiente porque o
-  comando `docker` nao esta instalado/disponivel.
+- [~] `docker compose up -d` foi executado em 2026-06-30. Os servicos principais
+  subiram, mas o job `metabase-content-init` terminou com `Exited (22)` ao
+  atualizar o layout do dashboard.
+- [x] `docker compose config --quiet` foi validado em 2026-06-30 sem erros.
 
 ### 2. SQL Federation Engine
 
@@ -51,8 +51,8 @@ estiverem implementados, documentados e validados em execucao local.
   `scripts/init-trino-catalogs.sh`.
 - [x] O projeto inclui script de validacao SQL:
   `scripts/validate-trino.sh`.
-- [~] As queries federadas precisam ser executadas em runtime para confirmar o
-  resultado end-to-end no ambiente atual.
+- [x] As queries federadas foram executadas em runtime em 2026-06-30 via
+  `./scripts/validate-trino.sh`, com resultado end-to-end concluido.
 
 ### 3. Fontes de Dados
 
@@ -68,9 +68,11 @@ estiverem implementados, documentados e validados em execucao local.
   - 10 associacoes federadas entre relogios e animes.
 - [x] A solucao atende ao requisito minimo do case de pelo menos duas fontes de
   dados conectadas ao engine federado.
-- [ ] Uma terceira fonte equivalente ao DB3 do diagrama original nao foi
-  implementada. Isso nao bloqueia o requisito minimo, mas fica como melhoria de
-  alinhamento visual com o desenho do case.
+- [x] O PDF original exige pelo menos duas fontes de dados conectadas ao engine
+  federado; PostgreSQL e MySQL atendem esse requisito obrigatorio.
+- [x] Uma terceira fonte equivalente ao DB3 do diagrama original fica apenas
+  como melhoria opcional de alinhamento visual com o desenho do case, nao como
+  pendencia obrigatoria.
 
 ### 4. Consultas e Federacao
 
@@ -88,8 +90,8 @@ estiverem implementados, documentados e validados em execucao local.
   federado relogio + anime:
   - `queries/10-mysql-animes-count.sql`
   - `queries/11-federated-watch-anime-collections.sql`
-- [~] A execucao completa de `./scripts/validate-trino.sh` precisa ser refeita
-  em ambiente com Docker para comprovar os resultados atuais.
+- [x] A execucao completa de `./scripts/validate-trino.sh` foi validada em
+  2026-06-30. O script concluiu com `Trino validation completed`.
 
 ### 5. UI, API ou Camada de Consumo
 
@@ -97,8 +99,9 @@ estiverem implementados, documentados e validados em execucao local.
 - [x] Metabase e provisionado automaticamente pelo servico `metabase-init`.
 - [x] Metabase cria conexao adicional `Trino Anime Catalog` para navegar as
   tabelas MySQL de animes.
-- [x] O projeto cria conteudo de validacao no Metabase pelo script
-  `scripts/init-metabase-content.sh`.
+- [~] O projeto cria parte do conteudo de validacao no Metabase pelo script
+  `scripts/init-metabase-content.sh`, mas em runtime o job terminou com
+  `Exited (22)` ao chamar `PUT /api/dashboard/3/cards`, que retornou 404.
 - [x] A documentacao lista dashboard e cards esperados:
   - `Trino Federation Validation`
   - `Validation - Total Watch Models`
@@ -109,8 +112,9 @@ estiverem implementados, documentados e validados em execucao local.
   - `Validation - Haute Horlogerie Models`
   - `Validation - Total Animes`
   - `Validation - Watch Anime Collections`
-- [~] O acesso ao Metabase em `http://localhost:3000` e a consulta via API
-  precisam ser confirmados em execucao local.
+- [~] O Metabase respondeu `{"status":"ok"}` em `http://localhost:3000/api/health`,
+  mas o dashboard/cards ainda precisam ser revalidados apos corrigir o job
+  `metabase-content-init`.
 
 ### 6. SSO e Autenticacao
 
@@ -124,8 +128,9 @@ estiverem implementados, documentados e validados em execucao local.
   - password: `trino123`
 - [x] Metabase usa usuario tecnico no Trino com password auth sobre HTTPS.
 - [x] A limitacao de SSO no Metabase OSS esta documentada.
-- [~] O fluxo completo Browser -> Trino -> Keycloak -> Trino precisa ser testado
-  manualmente em runtime.
+- [~] O Trino Web UI em `https://localhost:8443/ui/` respondeu com HTTP 303 para
+  o endpoint OIDC do Keycloak, mas o login manual completo
+  Browser -> Trino -> Keycloak -> Trino ainda precisa ser testado.
 
 ### 7. Seguranca, Politicas e Auditoria
 
@@ -195,24 +200,27 @@ docker compose ps
 
 Validar acessos manuais:
 
-- [ ] Metabase abre em `http://localhost:3000`.
-- [ ] Login Metabase funciona com `admin@example.com` / `metabase1`.
-- [ ] Dashboard `Trino Federation Validation` aparece com cards carregados.
-- [ ] Trino Web UI abre em `https://localhost:8443/ui/`.
-- [ ] Login OIDC no Trino redireciona para Keycloak e retorna autenticado.
-- [ ] Query isolada em PostgreSQL retorna dados.
-- [ ] Query isolada em MySQL retorna dados.
-- [ ] Query federada PostgreSQL + MySQL retorna dados.
+- [x] Metabase respondeu healthcheck em `http://localhost:3000/api/health`.
+- [~] Login Metabase com `admin@example.com` / `metabase1` foi provisionado pelo
+  job `metabase-init`, mas ainda precisa ser revalidado manualmente.
+- [~] Dashboard `Trino Federation Validation` foi parcialmente criado, mas o job
+  `metabase-content-init` falhou ao atualizar o layout.
+- [x] Trino Web UI respondeu em `https://localhost:8443/ui/` com redirect OIDC.
+- [~] Login OIDC no Trino redireciona para Keycloak, mas o retorno autenticado
+  ainda precisa de teste manual em browser.
+- [x] Query isolada em PostgreSQL retorna dados.
+- [x] Query isolada em MySQL retorna dados.
+- [x] Query federada PostgreSQL + MySQL retorna dados.
 - [ ] Logs dos containers nao mostram erros criticos apos a inicializacao.
 
 ## Pendencias Priorizadas
 
-1. Executar validacao runtime completa com Docker disponivel e registrar o
-   resultado neste arquivo.
-2. Criar um diagrama visual da arquitetura implementada, destacando que Ranger e
+1. Corrigir o job `metabase-content-init`, que criou parte do conteudo mas
+   falhou com HTTP 404 ao atualizar o layout do dashboard.
+2. Validar manualmente o dashboard do Metabase apos a correcao do job de
+   conteudo.
+3. Criar um diagrama visual da arquitetura implementada, destacando que Ranger e
    Elasticsearch nao fazem parte do escopo implementado.
-3. Decidir se sera adicionada uma terceira fonte de dados para aproximar a
-   implementacao do diagrama original DB1/DB2/DB3.
 4. Decidir se Ranger e Elasticsearch ficarao explicitamente fora de escopo ou se
    serao implementados como bonus arquitetural.
 5. Remover ou externalizar segredos hardcoded antes de publicar o repositorio,
@@ -224,8 +232,9 @@ Validar acessos manuais:
 Status atual: parcialmente concluido.
 
 A implementacao obrigatoria principal esta bem coberta no repositorio: Docker
-Compose, Trino, duas fontes federadas, Metabase, Keycloak/OIDC, scripts de carga,
-queries de validacao e documentacao ampla. As maiores pendencias sao a validacao
-runtime em uma maquina com Docker, a ausencia de Ranger/Elasticsearch do desenho
-original, a falta de um diagrama visual proprio e a preparacao final para
-publicacao em GitHub publico.
+Compose, Trino, duas fontes federadas, Keycloak/OIDC, scripts de carga, queries
+de validacao e documentacao ampla. A validacao runtime confirmou PostgreSQL,
+MySQL, Trino e queries federadas. As maiores pendencias atuais sao corrigir a
+inicializacao do conteudo do Metabase, validar manualmente o dashboard, decidir
+o tratamento de Ranger/Elasticsearch, criar um diagrama visual proprio e
+preparar a publicacao em GitHub publico.
