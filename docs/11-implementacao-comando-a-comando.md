@@ -68,19 +68,20 @@ psql -h "${POSTGRES_HOST}" -p "${POSTGRES_PORT}" -U "${POSTGRES_USER}" -d "${POS
 SQL aplicado:
 
 ```sql
-DROP TABLE IF EXISTS shipments;
+DROP TABLE IF EXISTS watch_models;
 
-CREATE TABLE shipments (
-  shipment_id INT PRIMARY KEY,
-  customer_id INT,
-  status TEXT,
-  origin TEXT,
-  destination TEXT
+CREATE TABLE watch_models (
+  watch_id INT PRIMARY KEY,
+  brand_name TEXT NOT NULL,
+  model_name TEXT NOT NULL,
+  horology_level TEXT NOT NULL,
+  price_usd NUMERIC(12, 2) NOT NULL,
+  origin_country TEXT NOT NULL
 );
 
-INSERT INTO shipments VALUES
-(1, 101, 'IN_TRANSIT', 'BR', 'US'),
-(2, 102, 'DELIVERED', 'BR', 'CA');
+INSERT INTO watch_models VALUES
+(1, 'Casio', 'F-91W', 'simple', 22.00, 'Japan'),
+(2, 'Omega', 'Speedmaster Moonwatch Professional', 'haute_horlogerie', 8000.00, 'Switzerland');
 ```
 
 ## 4. Criar init do MySQL
@@ -100,17 +101,17 @@ mysql -h "${MYSQL_HOST}" -P "${MYSQL_PORT}" -u "${MYSQL_USER}" -p"${MYSQL_PASSWO
 SQL aplicado:
 
 ```sql
-DROP TABLE IF EXISTS customers;
+DROP TABLE IF EXISTS regions;
 
-CREATE TABLE customers (
-  customer_id INT PRIMARY KEY,
-  customer_name VARCHAR(100),
-  country VARCHAR(50)
+CREATE TABLE regions (
+  region_id INT PRIMARY KEY,
+  country VARCHAR(80),
+  region_name VARCHAR(80)
 );
 
-INSERT INTO customers VALUES
-(101, 'ACME Logistics', 'US'),
-(102, 'North Supply', 'CA');
+INSERT INTO regions VALUES
+(1, 'Japan', 'Asia'),
+(2, 'Switzerland', 'Europe');
 ```
 
 ## 5. Criar catalogos do Trino
@@ -336,14 +337,14 @@ printf 'metabase1\n' | docker exec -i trino trino \
   --insecure \
   --user metabase \
   --password \
-  --execute "SELECT s.shipment_id, s.status, c.customer_name FROM postgres.public.shipments s JOIN mysql.lab1visa.customers c ON s.customer_id = c.customer_id"
+  --execute "SELECT w.brand_name, w.model_name, w.price_usd, w.origin_country, r.region_name FROM postgres.public.watch_models w JOIN mysql.lab1visa.regions r ON w.origin_country = r.country ORDER BY w.price_usd DESC"
 ```
 
 Esperado:
 
 ```text
-"1","IN_TRANSIT","ACME Logistics"
-"2","DELIVERED","North Supply"
+"Patek Philippe","Calatrava 6119R","31610.00","Switzerland","Europe"
+"Audemars Piguet","Royal Oak Selfwinding","28500.00","Switzerland","Europe"
 ```
 
 ## 15. Validar Metabase
@@ -359,12 +360,12 @@ curl --connect-timeout 2 -fsSL \
   -H 'Content-Type: application/json' \
   -H "X-Metabase-Session: ${SESSION_ID}" \
   -X POST \
-  -d '{"database":1,"type":"native","native":{"query":"SELECT count(*) AS total FROM postgres.public.shipments"},"parameters":[]}' \
+  -d '{"database":1,"type":"native","native":{"query":"SELECT count(*) AS total FROM postgres.public.watch_models"},"parameters":[]}' \
   http://localhost:3000/api/dataset | jq '.data.rows'
 ```
 
 Esperado:
 
 ```json
-[[20]]
+[[19]]
 ```

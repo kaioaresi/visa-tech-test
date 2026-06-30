@@ -60,10 +60,10 @@ Comportamento esperado:
 
 ```text
 PostgreSQL:
-  DROP TABLE IF EXISTS shipments e recria dados.
+  DROP TABLE IF EXISTS watch_models e recria dados.
 
 MySQL:
-  DROP TABLE IF EXISTS customers e recria dados.
+  DROP TABLE IF EXISTS regions e recria dados.
 
 Trino catalog:
   Reescreve postgres.properties e mysql.properties.

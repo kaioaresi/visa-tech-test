@@ -62,8 +62,10 @@ estiverem implementados, documentados e validados em execucao local.
   - `scripts/init-postgres.sh`
   - `scripts/init-mysql.sh`
 - [x] A documentacao informa a massa esperada:
-  - 20 remessas no PostgreSQL.
-  - 10 clientes no MySQL.
+  - 19 modelos de relogios no PostgreSQL.
+  - 4 regioes de origem no MySQL.
+  - 10 animes no MySQL.
+  - 10 associacoes federadas entre relogios e animes.
 - [x] A solucao atende ao requisito minimo do case de pelo menos duas fontes de
   dados conectadas ao engine federado.
 - [ ] Uma terceira fonte equivalente ao DB3 do diagrama original nao foi
@@ -75,13 +77,17 @@ estiverem implementados, documentados e validados em execucao local.
 - [x] O diretorio `queries/` contem consultas de validacao.
 - [x] Ha consulta para listar catalogos: `queries/01-show-catalogs.sql`.
 - [x] Ha consulta isolada no PostgreSQL:
-  `queries/02-postgres-shipments-count.sql`.
+  `queries/02-postgres-watch-models-count.sql`.
 - [x] Ha consulta isolada no MySQL:
-  `queries/03-mysql-customers-count.sql`.
+  `queries/03-mysql-regions-count.sql`.
 - [x] Ha consulta federada com join PostgreSQL + MySQL:
-  `queries/04-federated-shipment-details.sql`.
-- [x] Existem consultas adicionais para analise operacional, SLA, pais, segmento
-  e excecoes.
+  `queries/04-federated-watch-origin-regions.sql`.
+- [x] Existem consultas adicionais para analise de nivel de relojoaria, faixas
+  de preco, pais de origem, ranking de marcas e alta relojoaria.
+- [x] Existem consultas adicionais para validar a base de animes e o join
+  federado relogio + anime:
+  - `queries/10-mysql-animes-count.sql`
+  - `queries/11-federated-watch-anime-collections.sql`
 - [~] A execucao completa de `./scripts/validate-trino.sh` precisa ser refeita
   em ambiente com Docker para comprovar os resultados atuais.
 
@@ -93,12 +99,14 @@ estiverem implementados, documentados e validados em execucao local.
   `scripts/init-metabase-content.sh`.
 - [x] A documentacao lista dashboard e cards esperados:
   - `Trino Federation Validation`
-  - `Validation - Total Shipments`
-  - `Validation - Shipments by Status`
-  - `Validation - Shipments by Country`
-  - `Validation - SLA Performance`
-  - `Validation - Segment Performance`
-  - `Validation - Open Exceptions`
+  - `Validation - Total Watch Models`
+  - `Validation - Watches by Horology Level`
+  - `Validation - Watches by Origin Region`
+  - `Validation - Watch Price Tiers`
+  - `Validation - Brand Price Ranking`
+  - `Validation - Haute Horlogerie Models`
+  - `Validation - Total Animes`
+  - `Validation - Watch Anime Collections`
 - [~] O acesso ao Metabase em `http://localhost:3000` e a consulta via API
   precisam ser confirmados em execucao local.
 

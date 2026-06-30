@@ -16,21 +16,23 @@ A arquitetura precisa provar tres pontos:
 
 ## Massa de dados
 
-PostgreSQL recebe dados operacionais de logistica:
+PostgreSQL recebe dados operacionais de relojoaria:
 
-- `postgres.public.shipments`: 20 remessas com origem, destino, status, datas e
-  valor.
-- `postgres.public.shipment_events`: eventos de rastreio e excecoes por remessa.
-- `postgres.public.delivery_sla`: SLA esperado por rota.
+- `postgres.public.watch_models`: 19 modelos de relogios com marca, modelo,
+  nivel de relojoaria, preco e pais de origem.
 
-MySQL recebe dados dimensionais de cliente:
+MySQL recebe dados dimensionais de pais/regiao:
 
-- `mysql.lab1visa.customers`: 10 clientes.
-- `mysql.lab1visa.customer_segments`: segmentos comerciais.
-- `mysql.lab1visa.regions`: regioes e continentes.
+- `mysql.lab1visa.regions`: paises de origem dos relogios agrupados por regiao.
+- `mysql.lab1visa.animes`: 10 animes usados para colecoes tematicas.
+- `mysql.lab1visa.anime_genres`: generos dos animes.
+- `mysql.lab1visa.anime_studios`: estudios responsaveis pelos animes.
+- `mysql.lab1visa.watch_anime_collections`: ponte entre modelos de relogio e
+  animes.
 
 Essas tabelas foram escolhidas para permitir uma consulta federada real:
-fatos operacionais no PostgreSQL enriquecidos com dimensoes comerciais no MySQL.
+modelos de relogio no PostgreSQL enriquecidos com dimensoes geograficas e
+colecoes tematicas de anime no MySQL.
 
 ## Implementacao
 
@@ -66,14 +68,17 @@ com o usuario tecnico `metabase`.
 ## Queries criadas
 
 - `01-show-catalogs.sql`: valida catalogos `mysql`, `postgres` e `system`.
-- `02-postgres-shipments-count.sql`: valida 20 remessas no PostgreSQL.
-- `03-mysql-customers-count.sql`: valida 10 clientes no MySQL.
-- `04-federated-shipment-details.sql`: valida join federado shipment + customer.
-- `05-shipment-status-summary.sql`: resume quantidade e valor por status.
-- `06-sla-performance.sql`: mede entregas dentro/fora do SLA por rota.
-- `07-country-volume-summary.sql`: consolida volume e valor por pais/regiao.
-- `08-segment-performance.sql`: mede performance por segmento de cliente.
-- `09-open-exceptions.sql`: lista remessas em atraso ou em transito.
+- `02-postgres-watch-models-count.sql`: valida 19 modelos no PostgreSQL.
+- `03-mysql-regions-count.sql`: valida 4 regioes de origem no MySQL.
+- `04-federated-watch-origin-regions.sql`: valida join federado relogio + regiao.
+- `05-watch-level-summary.sql`: resume modelos por nivel de relojoaria.
+- `06-watch-price-tiers.sql`: segmenta modelos por faixa de preco.
+- `07-watch-origin-summary.sql`: consolida modelos por pais de origem.
+- `08-brand-price-ranking.sql`: lista ranking de marcas/modelos por preco.
+- `09-haute-horlogerie-models.sql`: lista modelos de alta relojoaria.
+- `10-mysql-animes-count.sql`: valida 10 animes no MySQL.
+- `11-federated-watch-anime-collections.sql`: valida join federado relogio +
+  anime.
 
 ## Metabase
 
@@ -90,7 +95,7 @@ Esse script:
 3. localiza a conexao `Trino Federation`;
 4. cria ou reutiliza a collection `Validation Lab`;
 5. cria ou reutiliza o dashboard `Trino Federation Validation`;
-6. cria ou atualiza 6 perguntas;
+6. cria ou atualiza 8 perguntas;
 7. atualiza o layout do dashboard com essas perguntas.
 
 O servico Docker Compose que executa esse script e:
@@ -103,12 +108,14 @@ docker compose up --force-recreate metabase-content-init
 
 O dashboard `Trino Federation Validation` contem:
 
-- `Validation - Total Shipments`
-- `Validation - Shipments by Status`
-- `Validation - Shipments by Country`
-- `Validation - SLA Performance`
-- `Validation - Segment Performance`
-- `Validation - Open Exceptions`
+- `Validation - Total Watch Models`
+- `Validation - Watches by Horology Level`
+- `Validation - Watches by Origin Region`
+- `Validation - Watch Price Tiers`
+- `Validation - Brand Price Ranking`
+- `Validation - Haute Horlogerie Models`
+- `Validation - Total Animes`
+- `Validation - Watch Anime Collections`
 
 Todos os cards ficam na collection `Validation Lab`.
 
@@ -132,7 +139,82 @@ Execute a suite Trino:
 ./scripts/validate-trino.sh
 ```
 
-Valide uma query pelo Metabase:
+Esse script e util para checagem tecnica antes da apresentacao. Na demo, execute
+manualmente a validacao pelo Metabase para mostrar o fluxo completo
+Metabase -> Trino -> PostgreSQL/MySQL.
+
+No Metabase, acesse a conexao `Trino Federation`, crie uma pergunta de SQL
+nativo e execute a query abaixo sem `;` no final:
+
+```sql
+WITH validation_checks AS (
+  SELECT
+    'postgres_watch_models_loaded' AS check_name,
+    count(*) AS actual_value,
+    19 AS expected_value
+  FROM postgres.public.watch_models
+
+  UNION ALL
+
+  SELECT
+    'mysql_origin_regions_loaded' AS check_name,
+    count(*) AS actual_value,
+    4 AS expected_value
+  FROM mysql.lab1visa.regions
+
+  UNION ALL
+
+  SELECT
+    'mysql_animes_loaded' AS check_name,
+    count(*) AS actual_value,
+    10 AS expected_value
+  FROM mysql.lab1visa.animes
+
+  UNION ALL
+
+  SELECT
+    'federated_watch_region_join' AS check_name,
+    count(*) AS actual_value,
+    19 AS expected_value
+  FROM postgres.public.watch_models w
+  JOIN mysql.lab1visa.regions r
+    ON w.origin_country = r.country
+
+  UNION ALL
+
+  SELECT
+    'federated_watch_anime_join' AS check_name,
+    count(*) AS actual_value,
+    10 AS expected_value
+  FROM postgres.public.watch_models w
+  JOIN mysql.lab1visa.watch_anime_collections c
+    ON w.watch_id = c.watch_id
+  JOIN mysql.lab1visa.animes a
+    ON c.anime_id = a.anime_id
+)
+SELECT
+  check_name,
+  actual_value,
+  expected_value,
+  CASE
+    WHEN actual_value = expected_value THEN 'PASS'
+    ELSE 'FAIL'
+  END AS status
+FROM validation_checks
+ORDER BY check_name
+```
+
+Resultado esperado:
+
+```text
+federated_watch_anime_join      10  10  PASS
+federated_watch_region_join     19  19  PASS
+mysql_animes_loaded             10  10  PASS
+mysql_origin_regions_loaded      4   4  PASS
+postgres_watch_models_loaded    19  19  PASS
+```
+
+Opcionalmente, valide uma query simples pelo Metabase via API:
 
 ```bash
 SESSION_ID="$(curl --connect-timeout 2 -fsSL \
@@ -145,14 +227,14 @@ curl --connect-timeout 2 -fsSL \
   -H 'Content-Type: application/json' \
   -H "X-Metabase-Session: ${SESSION_ID}" \
   -X POST \
-  -d '{"database":1,"type":"native","native":{"query":"SELECT count(*) AS total_shipments FROM postgres.public.shipments"},"parameters":[]}' \
+  -d '{"database":1,"type":"native","native":{"query":"SELECT count(*) AS total_watch_models FROM postgres.public.watch_models"},"parameters":[]}' \
   http://localhost:3000/api/dataset | jq '.data.rows'
 ```
 
 Resultado esperado:
 
 ```json
-[[20]]
+[[19]]
 ```
 
 ## Resultado validado
@@ -160,8 +242,8 @@ Resultado esperado:
 Na execucao local, a suite retornou:
 
 - catalogos: `mysql`, `postgres`, `system`;
-- total de remessas: `20`;
-- total de clientes: `10`;
-- join federado com 20 linhas;
-- query Metabase -> Trino com `total_shipments = 20`;
-- dashboard Metabase com 6 cards ativos.
+- total de modelos de relogio: `18`;
+- total de regioes de origem: `4`;
+- join federado com 19 linhas;
+- query Metabase -> Trino com `total_watch_models = 19`;
+- dashboard Metabase com 8 cards ativos.

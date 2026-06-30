@@ -89,12 +89,12 @@ curl --connect-timeout 2 -fsSL \
   -H 'Content-Type: application/json' \
   -H "X-Metabase-Session: ${SESSION_ID}" \
   -X POST \
-  -d '{"database":1,"type":"native","native":{"query":"SELECT count(*) AS total FROM postgres.public.shipments"},"parameters":[]}' \
+  -d '{"database":1,"type":"native","native":{"query":"SELECT count(*) AS total FROM postgres.public.watch_models"},"parameters":[]}' \
   http://localhost:3000/api/dataset | jq '.data.rows'
 ```
 
 Resultado esperado:
 
 ```json
-[[20]]
+[[19]]
 ```

@@ -54,20 +54,21 @@ psql -h localhost -p 5432 -d lab1visa -U lab1
 docker exec -it postgres_db psql -U trino -d lab1visa
 
 # Dentro do container
-CREATE TABLE shipments (
-  shipment_id INT PRIMARY KEY,
-  customer_id INT,
-  status TEXT,
-  origin TEXT,
-  destination TEXT
+CREATE TABLE watch_models (
+  watch_id INT PRIMARY KEY,
+  brand_name TEXT NOT NULL,
+  model_name TEXT NOT NULL,
+  horology_level TEXT NOT NULL,
+  price_usd NUMERIC(12, 2) NOT NULL,
+  origin_country TEXT NOT NULL
 );
 
-INSERT INTO shipments VALUES
-(1, 101, 'IN_TRANSIT', 'BR', 'US'),
-(2, 102, 'DELIVERED', 'BR', 'CA');
+INSERT INTO watch_models VALUES
+(1, 'Casio', 'F-91W', 'simple', 22.00, 'Japan'),
+(2, 'Omega', 'Speedmaster Moonwatch Professional', 'haute_horlogerie', 8000.00, 'Switzerland');
 
 # validando
-SELECT * FROM shipments;
+SELECT * FROM watch_models;
 
 ```
 
@@ -76,17 +77,17 @@ SELECT * FROM shipments;
 ```bash
 docker exec -it mysql_server mysql -u trino -p'visa@123' lab1visa
 
-CREATE TABLE customers (
-  customer_id INT PRIMARY KEY,
-  customer_name VARCHAR(100),
-  country VARCHAR(50)
+CREATE TABLE regions (
+  region_id INT PRIMARY KEY,
+  country VARCHAR(80),
+  region_name VARCHAR(80)
 );
 
-INSERT INTO customers VALUES
-(101, 'ACME Logistics', 'US'),
-(102, 'North Supply', 'CA');
+INSERT INTO regions VALUES
+(1, 'Japan', 'Asia'),
+(2, 'Switzerland', 'Europe');
 
-SELECT * FROM customers;
+SELECT * FROM regions;
 ```
 
 ## Trino
@@ -99,19 +100,19 @@ SHOW CATALOGS;
 ## Validations
 SHOW SCHEMAS FROM postgres;
 SHOW TABLES FROM postgres.public;
-SELECT * FROM postgres.public.shipments;
+SELECT * FROM postgres.public.watch_models;
 
 ## Check federation
 SELECT
-  s.shipment_id,
-  s.status,
-  s.origin,
-  s.destination,
-  c.customer_name,
-  c.country
-FROM postgres.public.shipments s
-JOIN mysql.lab1visa.customers c
-  ON s.customer_id = c.customer_id;
+  w.brand_name,
+  w.model_name,
+  w.horology_level,
+  w.price_usd,
+  w.origin_country,
+  r.region_name
+FROM postgres.public.watch_models w
+JOIN mysql.lab1visa.regions r
+  ON w.origin_country = r.country;
 ```
 
 ## Metabase
@@ -120,19 +121,101 @@ Ao rodar SQL nativo no Metabase contra o Trino, não coloque `;` no fim da query
 O Metabase envia a consulta via JDBC e o Trino pode retornar erro de sintaxe como
 `mismatched input ';'`.
 
-Use assim:
+Para a demo, execute manualmente esta query no Metabase usando a conexao
+`Trino Federation`. Ela valida PostgreSQL, MySQL e o join federado em uma unica
+saida com status `PASS` ou `FAIL`:
+
+```sql
+WITH validation_checks AS (
+  SELECT
+    'postgres_watch_models_loaded' AS check_name,
+    count(*) AS actual_value,
+    19 AS expected_value
+  FROM postgres.public.watch_models
+
+  UNION ALL
+
+  SELECT
+    'mysql_origin_regions_loaded' AS check_name,
+    count(*) AS actual_value,
+    4 AS expected_value
+  FROM mysql.lab1visa.regions
+
+  UNION ALL
+
+  SELECT
+    'mysql_animes_loaded' AS check_name,
+    count(*) AS actual_value,
+    10 AS expected_value
+  FROM mysql.lab1visa.animes
+
+  UNION ALL
+
+  SELECT
+    'federated_watch_region_join' AS check_name,
+    count(*) AS actual_value,
+    19 AS expected_value
+  FROM postgres.public.watch_models w
+  JOIN mysql.lab1visa.regions r
+    ON w.origin_country = r.country
+
+  UNION ALL
+
+  SELECT
+    'federated_watch_anime_join' AS check_name,
+    count(*) AS actual_value,
+    10 AS expected_value
+  FROM postgres.public.watch_models w
+  JOIN mysql.lab1visa.watch_anime_collections c
+    ON w.watch_id = c.watch_id
+  JOIN mysql.lab1visa.animes a
+    ON c.anime_id = a.anime_id
+)
+SELECT
+  check_name,
+  actual_value,
+  expected_value,
+  CASE
+    WHEN actual_value = expected_value THEN 'PASS'
+    ELSE 'FAIL'
+  END AS status
+FROM validation_checks
+ORDER BY check_name
+```
+
+Resultado esperado:
+
+```text
+federated_watch_anime_join      10  10  PASS
+federated_watch_region_join     19  19  PASS
+mysql_animes_loaded             10  10  PASS
+mysql_origin_regions_loaded      4   4  PASS
+postgres_watch_models_loaded    19  19  PASS
+```
+
+Se quiser mostrar as linhas enriquecidas do join federado com animes, execute
+tambem:
 
 ```sql
 SELECT
-  s.shipment_id,
-  s.status,
-  s.origin,
-  s.destination,
-  c.customer_name,
-  c.country
-FROM postgres.public.shipments s
-JOIN mysql.lab1visa.customers c
-  ON s.customer_id = c.customer_id
+  w.brand_name,
+  w.model_name,
+  w.horology_level,
+  w.price_usd,
+  a.anime_name,
+  g.genre_name,
+  s.studio_name,
+  c.collection_name
+FROM postgres.public.watch_models w
+JOIN mysql.lab1visa.watch_anime_collections c
+  ON w.watch_id = c.watch_id
+JOIN mysql.lab1visa.animes a
+  ON c.anime_id = a.anime_id
+JOIN mysql.lab1visa.anime_genres g
+  ON a.genre_id = g.genre_id
+JOIN mysql.lab1visa.anime_studios s
+  ON a.studio_id = s.studio_id
+ORDER BY w.price_usd DESC
 ```
 
 
@@ -152,6 +235,10 @@ metabase-init: cria o admin e cadastra a conexao Trino Federation
 metabase-content-init: cria collection, cards e dashboard de validacao
 keycloak-init: cria/atualiza o client OIDC trino e o usuario de teste
 ```
+
+Esses servicos deixam o ambiente pronto para a apresentacao. Os testes de
+validacao da demo ficam para execucao manual no Trino ou no Metabase, conforme
+as queries acima, para demonstrar o funcionamento da federacao em tempo real.
 
 Para reaplicar manualmente:
 

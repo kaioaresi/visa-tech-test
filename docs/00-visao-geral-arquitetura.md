@@ -30,10 +30,10 @@ Browser
 
 ```text
 postgres:
-  Fonte de dados relacional com tabela shipments.
+  Fonte operacional com modelos de relogios.
 
 mysql_db:
-  Fonte de dados relacional com tabela customers.
+  Fonte dimensional com paises e regioes de origem.
 
 trino:
   Engine SQL federado. Junta dados de PostgreSQL e MySQL.
@@ -60,8 +60,8 @@ local, mas sua conexao com o Trino usa HTTPS e usuario tecnico.
 
 ## Fluxo de dados
 
-1. `postgres-init` cria `postgres.public.shipments`.
-2. `mysql-init` cria `mysql.lab1visa.customers`.
+1. `postgres-init` cria `postgres.public.watch_models`.
+2. `mysql-init` cria `mysql.lab1visa.regions`.
 3. `trino-catalog-init` cria os catalogos `postgres` e `mysql`.
 4. Usuarios acessam o Trino via `https://localhost:8443/ui/`.
 5. Trino redireciona o login para o Keycloak.

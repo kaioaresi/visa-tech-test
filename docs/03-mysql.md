@@ -2,13 +2,14 @@
 
 ## Problema resolvido
 
-MySQL representa uma segunda fonte relacional independente. Ele permite validar
-o valor do Trino como engine federado, juntando dados entre bancos diferentes.
+MySQL representa uma segunda fonte relacional independente. No lab, ele fornece
+dimensoes geograficas e uma base tematica de animes para enriquecer os modelos
+de relogios armazenados no PostgreSQL.
 
 ## Papel na arquitetura
 
 ```text
-Trino -> catalog mysql -> MySQL -> tabela customers
+Trino -> catalog mysql -> MySQL -> tabelas regions, animes e watch_anime_collections
 ```
 
 ## Configuracao no Compose
@@ -32,20 +33,31 @@ O servico `mysql-init` executa:
 scripts/init-mysql.sh
 ```
 
-Ele espera o banco responder e aplica:
+Ele espera o banco responder e aplica as tabelas dimensionais:
 
 ```sql
-DROP TABLE IF EXISTS customers;
-
-CREATE TABLE customers (
-  customer_id INT PRIMARY KEY,
-  customer_name VARCHAR(100),
-  country VARCHAR(50)
+CREATE TABLE regions (
+  region_id INT PRIMARY KEY,
+  country VARCHAR(80),
+  region_name VARCHAR(80)
 );
 
-INSERT INTO customers VALUES
-(101, 'ACME Logistics', 'US'),
-(102, 'North Supply', 'CA');
+CREATE TABLE animes (
+  anime_id INT PRIMARY KEY,
+  anime_name VARCHAR(160) NOT NULL,
+  studio_id INT NOT NULL,
+  genre_id INT NOT NULL,
+  release_year INT NOT NULL,
+  popularity_score DECIMAL(4, 2) NOT NULL,
+  age_rating VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE watch_anime_collections (
+  collection_id INT PRIMARY KEY,
+  watch_id INT NOT NULL,
+  anime_id INT NOT NULL,
+  collection_name VARCHAR(160) NOT NULL
+);
 ```
 
 ## Validacao direta
@@ -55,7 +67,9 @@ docker exec -it mysql_server mysql -u trino -p'visa@123' lab1visa
 ```
 
 ```sql
-SELECT * FROM customers;
+SELECT * FROM regions;
+SELECT * FROM animes;
+SELECT * FROM watch_anime_collections;
 ```
 
 ## Validacao via Trino
@@ -66,5 +80,5 @@ printf 'metabase1\n' | docker exec -i trino trino \
   --insecure \
   --user metabase \
   --password \
-  --execute "SELECT * FROM mysql.lab1visa.customers"
+  --execute "SELECT * FROM mysql.lab1visa.animes"
 ```

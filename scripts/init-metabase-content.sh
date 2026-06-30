@@ -188,40 +188,52 @@ EOF
 }
 
 create_or_update_card \
-  "Validation - Total Shipments" \
-  "SELECT count(*) AS total_shipments FROM postgres.public.shipments" \
+  "Validation - Total Watch Models" \
+  "SELECT count(*) AS total_watch_models FROM postgres.public.watch_models" \
   "scalar" \
   0 0 4 3
 
 create_or_update_card \
-  "Validation - Shipments by Status" \
-  "SELECT status, count(*) AS total_shipments, sum(shipment_value) AS total_value FROM postgres.public.shipments GROUP BY status ORDER BY total_shipments DESC" \
+  "Validation - Watches by Horology Level" \
+  "SELECT horology_level, count(*) AS total_models, round(avg(price_usd), 2) AS avg_price_usd FROM postgres.public.watch_models GROUP BY horology_level ORDER BY avg_price_usd DESC" \
   "bar" \
   0 4 8 4
 
 create_or_update_card \
-  "Validation - Shipments by Country" \
-  "SELECT c.country, r.region_name, count(*) AS total_shipments, sum(s.shipment_value) AS total_value FROM postgres.public.shipments s JOIN mysql.lab1visa.customers c ON s.customer_id = c.customer_id JOIN mysql.lab1visa.regions r ON c.region_id = r.region_id GROUP BY c.country, r.region_name ORDER BY total_shipments DESC" \
+  "Validation - Watches by Origin Region" \
+  "SELECT w.origin_country, r.region_name, count(*) AS total_models, round(avg(w.price_usd), 2) AS avg_price_usd FROM postgres.public.watch_models w JOIN mysql.lab1visa.regions r ON w.origin_country = r.country GROUP BY w.origin_country, r.region_name ORDER BY total_models DESC, avg_price_usd DESC" \
   "bar" \
   4 0 12 4
 
 create_or_update_card \
-  "Validation - SLA Performance" \
-  "SELECT s.origin, s.destination, count(*) AS total_shipments, count_if(s.actual_delivery_date IS NOT NULL AND s.actual_delivery_date <= s.planned_delivery_date) AS on_time_shipments, count_if(s.actual_delivery_date IS NOT NULL AND s.actual_delivery_date > s.planned_delivery_date) AS late_delivered_shipments, count_if(s.status = 'DELAYED') AS currently_delayed_shipments FROM postgres.public.shipments s JOIN postgres.public.delivery_sla sla ON s.origin = sla.lane_origin AND s.destination = sla.lane_destination GROUP BY s.origin, s.destination ORDER BY currently_delayed_shipments DESC, late_delivered_shipments DESC" \
+  "Validation - Watch Price Tiers" \
+  "SELECT CASE WHEN price_usd < 500 THEN 'entry' WHEN price_usd < 5000 THEN 'collector' ELSE 'luxury' END AS price_tier, count(*) AS total_models, round(avg(price_usd), 2) AS avg_price_usd FROM postgres.public.watch_models GROUP BY CASE WHEN price_usd < 500 THEN 'entry' WHEN price_usd < 5000 THEN 'collector' ELSE 'luxury' END ORDER BY avg_price_usd DESC" \
   "table" \
   8 0 12 5
 
 create_or_update_card \
-  "Validation - Segment Performance" \
-  "SELECT cs.segment_name, cs.sla_tier, count(*) AS total_shipments, count_if(s.status = 'DELIVERED') AS delivered_shipments, count_if(s.status = 'DELAYED') AS delayed_shipments, sum(s.shipment_value) AS total_value FROM postgres.public.shipments s JOIN mysql.lab1visa.customers c ON s.customer_id = c.customer_id JOIN mysql.lab1visa.customer_segments cs ON c.segment_id = cs.segment_id GROUP BY cs.segment_name, cs.sla_tier ORDER BY total_value DESC" \
+  "Validation - Brand Price Ranking" \
+  "SELECT brand_name, model_name, horology_level, origin_country, price_usd FROM postgres.public.watch_models ORDER BY price_usd DESC" \
   "table" \
   13 0 12 5
 
 create_or_update_card \
-  "Validation - Open Exceptions" \
-  "SELECT s.shipment_id, c.customer_name, cs.segment_name, s.status, s.origin, s.destination, s.planned_delivery_date, max(e.event_type) AS latest_exception_type FROM postgres.public.shipments s JOIN mysql.lab1visa.customers c ON s.customer_id = c.customer_id JOIN mysql.lab1visa.customer_segments cs ON c.segment_id = cs.segment_id LEFT JOIN postgres.public.shipment_events e ON s.shipment_id = e.shipment_id AND e.event_type IN ('CUSTOMS_HOLD') WHERE s.status IN ('DELAYED', 'IN_TRANSIT') GROUP BY s.shipment_id, c.customer_name, cs.segment_name, s.status, s.origin, s.destination, s.planned_delivery_date ORDER BY s.planned_delivery_date, s.shipment_id" \
+  "Validation - Haute Horlogerie Models" \
+  "SELECT brand_name, model_name, price_usd, origin_country FROM postgres.public.watch_models WHERE horology_level = 'haute_horlogerie' ORDER BY price_usd DESC" \
   "table" \
   18 0 12 5
+
+create_or_update_card \
+  "Validation - Total Animes" \
+  "SELECT count(*) AS total_animes FROM mysql.lab1visa.animes" \
+  "scalar" \
+  23 0 4 3
+
+create_or_update_card \
+  "Validation - Watch Anime Collections" \
+  "SELECT w.brand_name, w.model_name, w.horology_level, w.price_usd, a.anime_name, g.genre_name, s.studio_name, c.collection_name FROM postgres.public.watch_models w JOIN mysql.lab1visa.watch_anime_collections c ON w.watch_id = c.watch_id JOIN mysql.lab1visa.animes a ON c.anime_id = a.anime_id JOIN mysql.lab1visa.anime_genres g ON a.genre_id = g.genre_id JOIN mysql.lab1visa.anime_studios s ON a.studio_id = s.studio_id ORDER BY w.price_usd DESC" \
+  "table" \
+  23 4 16 5
 
 if [ -n "${dashboard_cards_json}" ]; then
   echo "Updating dashboard ${METABASE_DASHBOARD_NAME} layout"

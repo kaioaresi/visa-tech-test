@@ -2,13 +2,13 @@
 
 ## Problema resolvido
 
-PostgreSQL representa uma fonte transacional relacional. No lab, ele fornece a
-tabela de embarques usada em consultas federadas pelo Trino.
+PostgreSQL representa a fonte operacional principal. No lab, ele armazena os
+modelos de relogios usados nas consultas federadas pelo Trino.
 
 ## Papel na arquitetura
 
 ```text
-Trino -> catalog postgres -> PostgreSQL -> tabela shipments
+Trino -> catalog postgres -> PostgreSQL -> tabela watch_models
 ```
 
 ## Configuracao no Compose
@@ -31,23 +31,21 @@ O servico `postgres-init` usa a imagem `postgres:17-alpine` e executa:
 scripts/init-postgres.sh
 ```
 
-Ele espera o banco responder e aplica:
+Ele espera o banco responder e aplica a tabela principal:
 
 ```sql
-DROP TABLE IF EXISTS shipments;
-
-CREATE TABLE shipments (
-  shipment_id INT PRIMARY KEY,
-  customer_id INT,
-  status TEXT,
-  origin TEXT,
-  destination TEXT
+CREATE TABLE watch_models (
+  watch_id INT PRIMARY KEY,
+  brand_name TEXT NOT NULL,
+  model_name TEXT NOT NULL,
+  horology_level TEXT NOT NULL,
+  price_usd NUMERIC(12, 2) NOT NULL,
+  origin_country TEXT NOT NULL
 );
-
-INSERT INTO shipments VALUES
-(1, 101, 'IN_TRANSIT', 'BR', 'US'),
-(2, 102, 'DELIVERED', 'BR', 'CA');
 ```
+
+A massa de dados contem 19 modelos, cobrindo relogios simples, media relojoaria
+e alta relojoaria.
 
 ## Validacao direta
 
@@ -56,7 +54,7 @@ docker exec -it postgres_db psql -U trino -d lab1visa
 ```
 
 ```sql
-SELECT * FROM shipments;
+SELECT * FROM watch_models;
 ```
 
 ## Validacao via Trino
@@ -67,5 +65,5 @@ printf 'metabase1\n' | docker exec -i trino trino \
   --insecure \
   --user metabase \
   --password \
-  --execute "SELECT * FROM postgres.public.shipments"
+  --execute "SELECT * FROM postgres.public.watch_models"
 ```

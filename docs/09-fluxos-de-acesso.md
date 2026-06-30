@@ -59,19 +59,21 @@ Query de exemplo:
 
 ```sql
 SELECT
-  s.shipment_id,
-  s.status,
-  c.customer_name
-FROM postgres.public.shipments s
-JOIN mysql.lab1visa.customers c
-  ON s.customer_id = c.customer_id
+  w.brand_name,
+  w.model_name,
+  w.price_usd,
+  w.origin_country,
+  r.region_name
+FROM postgres.public.watch_models w
+JOIN mysql.lab1visa.regions r
+  ON w.origin_country = r.country
 ```
 
 Resultado esperado:
 
 ```text
-1 | IN_TRANSIT | ACME Logistics
-2 | DELIVERED  | North Supply
+Patek Philippe | Calatrava 6119R | 31610.00 | Switzerland | Europe
+Audemars Piguet | Royal Oak Selfwinding | 28500.00 | Switzerland | Europe
 ```
 
 ## Reset completo
